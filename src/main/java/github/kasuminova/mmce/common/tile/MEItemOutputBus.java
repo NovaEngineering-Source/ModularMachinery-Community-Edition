@@ -166,6 +166,7 @@ public class MEItemOutputBus extends MEItemBus implements SettingsTransfer {
         }
 
         this.applyStackSizeToInventory();
+        this.queueTickingDeviceWakeUp();
     }
 
     @Override

@@ -78,6 +78,8 @@ public class MEItemInputBus extends MEItemBus implements SettingsTransfer {
         if (compound.hasKey(CONFIG_TAG_KEY)) {
             readConfigInventoryNBT(compound.getCompoundTag(CONFIG_TAG_KEY));
         }
+
+        this.queueTickingDeviceWakeUp();
     }
 
     @Override
@@ -152,12 +154,18 @@ public class MEItemInputBus extends MEItemBus implements SettingsTransfer {
                 }
 
                 if (!ItemUtils.matchStacks(cfgStack, invStack)) {
-                    if (invStack.isEmpty() || insertStackToAE(inv, invStack).isEmpty()) {
-                        ItemStack stack = extractStackFromAE(inv, cfgStack);
-                        inventory.setStackInSlot(slot, stack);
-                        if (!stack.isEmpty()) {
-                            successAtLeastOnce = true;
+                    if (!invStack.isEmpty()) {
+                        ItemStack left = insertStackToAE(inv, invStack);
+                        inventory.setStackInSlot(slot, left);
+                        if (!left.isEmpty()) {
+                            continue;
                         }
+                    }
+
+                    ItemStack stack = extractStackFromAE(inv, cfgStack);
+                    inventory.setStackInSlot(slot, stack);
+                    if (!stack.isEmpty()) {
+                        successAtLeastOnce = true;
                     }
                     continue;
                 }

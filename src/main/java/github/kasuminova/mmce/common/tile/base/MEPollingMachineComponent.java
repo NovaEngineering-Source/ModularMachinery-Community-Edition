@@ -7,6 +7,7 @@ import appeng.api.networking.ticking.TickRateModulation;
 import appeng.api.networking.ticking.TickingRequest;
 import appeng.me.GridAccessException;
 import github.kasuminova.mmce.common.util.TickManagerHelper;
+import hellfirepvp.modularmachinery.ModularMachinery;
 import hellfirepvp.modularmachinery.common.CommonProxy.GuiType;
 import hellfirepvp.modularmachinery.common.data.Config;
 import net.minecraft.nbt.NBTTagCompound;
@@ -20,6 +21,8 @@ public abstract class MEPollingMachineComponent extends MEMachineComponent {
 
     private int pollingRate = 0;
     private boolean isSleeping = false;
+    private boolean pendingTickWakeUp = false;
+    private boolean loggedTickWakeUpFailure = false;
 
     public int getPollingRate() {
         return this.pollingRate;
@@ -37,6 +40,15 @@ public abstract class MEPollingMachineComponent extends MEMachineComponent {
 
     public boolean isAdaptivePolling() {
         return this.pollingRate <= 0;
+    }
+
+    @Override
+    public void gridChanged() {
+        super.gridChanged();
+
+        if (this.pendingTickWakeUp) {
+            this.wakeTickingDeviceIfNeeded();
+        }
     }
 
     @Nonnull
@@ -112,22 +124,80 @@ public abstract class MEPollingMachineComponent extends MEMachineComponent {
     @Override
     public void markNoUpdate() {
         super.markNoUpdate();
+
+        if (this.pendingTickWakeUp) {
+            this.wakeTickingDeviceIfNeeded();
+            return;
+        }
+
         this.wakeUpIfAdaptive();
     }
 
     public void wakeUpIfAdaptive() {
-        if (!this.isAdaptivePolling() || !this.isSleeping || !this.proxy.isReady() || !this.hasWorkToDo()) {
+        if (!this.isAdaptivePolling() || !this.isSleeping || !this.hasWorkToDo()) {
+            return;
+        }
+
+        this.wakeTickingDeviceIfNeeded();
+    }
+
+    @Override
+    public void validate() {
+        super.validate();
+        this.queueTickingDeviceWakeUp();
+    }
+
+    protected final void queueTickingDeviceWakeUp() {
+        if (this.world == null || this.world.isRemote || !this.hasWorkToDo()) {
+            return;
+        }
+
+        this.pendingTickWakeUp = true;
+        this.markNoUpdateSync();
+    }
+
+    protected final void wakeTickingDeviceIfNeeded() {
+        if (this.world == null || this.world.isRemote) {
+            return;
+        }
+
+        if (!this.hasWorkToDo()) {
+            this.pendingTickWakeUp = false;
+            this.loggedTickWakeUpFailure = false;
             return;
         }
 
         try {
             IGridNode node = this.proxy.getNode();
+            if (node == null) {
+                this.deferTickWakeUp("the AE node is unavailable");
+                return;
+            }
+
             ITickManager tickManager = this.proxy.getTick();
-            if (!tickManager.alertDevice(node)) tickManager.wakeDevice(node);
-            this.isSleeping = false;
+            if (tickManager.alertDevice(node) || tickManager.wakeDevice(node)) {
+                this.pendingTickWakeUp = false;
+                this.loggedTickWakeUpFailure = false;
+                this.isSleeping = false;
+                return;
+            }
+
+            this.deferTickWakeUp("AE2 has no tick tracker for the node");
         } catch (GridAccessException e) {
-            // Not connected to the grid yet.
+            // Retries after AE2 reconnects the node to a grid.
+            this.deferTickWakeUp("the AE grid is unavailable");
         }
+    }
+
+    private void deferTickWakeUp(final String reason) {
+        this.pendingTickWakeUp = true;
+        if (this.loggedTickWakeUpFailure) {
+            return;
+        }
+
+        ModularMachinery.log.warn("Unable to wake {} at {} because {}; it will retry when the AE grid changes.",
+            getClass().getSimpleName(), getPos(), reason);
+        this.loggedTickWakeUpFailure = true;
     }
 
     public void writePollingSettings(NBTTagCompound tag) {

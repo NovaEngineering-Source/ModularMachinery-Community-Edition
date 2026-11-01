@@ -34,6 +34,12 @@ public class MEGasOutputBus extends MEGasBus implements SettingsTransfer {
         return new ItemStack(ItemsMM.meGasOutputBus);
     }
 
+    @Override
+    public void readCustomNBT(final NBTTagCompound compound) {
+        super.readCustomNBT(compound);
+        this.queueTickingDeviceWakeUp();
+    }
+
     @Nullable
     @Override
     public MachineComponent<IExtendedGasHandler> provideComponent() {

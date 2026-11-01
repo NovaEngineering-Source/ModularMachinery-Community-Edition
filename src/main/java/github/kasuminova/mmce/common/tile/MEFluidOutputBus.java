@@ -31,6 +31,12 @@ public class MEFluidOutputBus extends MEFluidBus implements SettingsTransfer {
         return new ItemStack(ItemsMM.meFluidOutputBus);
     }
 
+    @Override
+    public void readCustomNBT(final NBTTagCompound compound) {
+        super.readCustomNBT(compound);
+        this.queueTickingDeviceWakeUp();
+    }
+
     @Nullable
     @Override
     public MachineComponent<IFluidHandler> provideComponent() {

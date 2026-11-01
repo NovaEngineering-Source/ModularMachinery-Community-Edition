@@ -11,6 +11,7 @@ import com.mekeng.github.common.me.data.impl.AEGasStack;
 import com.mekeng.github.common.me.inventory.impl.GasInventory;
 import github.kasuminova.mmce.common.tile.base.MEGasBus;
 import github.kasuminova.mmce.common.util.IExtendedGasHandler;
+import github.kasuminova.mmce.common.util.MEGasInventory;
 import hellfirepvp.modularmachinery.common.CommonProxy.GuiType;
 import hellfirepvp.modularmachinery.common.crafting.ComponentType;
 import hellfirepvp.modularmachinery.common.lib.ComponentTypesMM;
@@ -29,7 +30,7 @@ public class MEGasInputBus extends MEGasBus implements SettingsTransfer {
 
     private static final String CONFIG_TAG_KEY = "config";
 
-    private final GasInventory config = new GasInventory(MEGasBus.TANK_SLOT_AMOUNT, this);
+    private final GasInventory config = new MEGasInventory(this, MEGasBus.TANK_SLOT_AMOUNT);
 
     @Override
     public ItemStack getVisualItemStack() {
@@ -40,6 +41,8 @@ public class MEGasInputBus extends MEGasBus implements SettingsTransfer {
     public void readCustomNBT(final NBTTagCompound compound) {
         super.readCustomNBT(compound);
         config.load(compound.getCompoundTag(CONFIG_TAG_KEY));
+
+        this.queueTickingDeviceWakeUp();
     }
 
     @Override
@@ -96,8 +99,8 @@ public class MEGasInputBus extends MEGasBus implements SettingsTransfer {
                     if (!cfgStack.isGasEqual(invStack)) {
                         if (invStack != null) {
                             IAEGasStack left = insertStackToAE(inv, invStack);
+                            tanks.setGas(slot, left == null ? null : left.getGasStack());
                             if (left != null) {
-                                tanks.setGas(slot, left.getGasStack());
                                 continue;
                             }
                         }
@@ -105,8 +108,8 @@ public class MEGasInputBus extends MEGasBus implements SettingsTransfer {
                         GasStack copied = cfgStack.copy();
                         copied.amount = capacity;
                         IAEGasStack stack = extractStackFromAE(inv, copied);
+                        tanks.setGas(slot, stack == null ? null : stack.getGasStack());
                         if (stack != null) {
-                            tanks.setGas(slot, stack.getGasStack());
                             successAtLeastOnce = true;
                         }
                         continue;

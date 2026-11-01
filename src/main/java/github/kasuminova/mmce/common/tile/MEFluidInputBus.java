@@ -5,11 +5,11 @@ import appeng.api.networking.ticking.TickRateModulation;
 import appeng.api.networking.ticking.TickingRequest;
 import appeng.api.storage.IMEMonitor;
 import appeng.api.storage.data.IAEFluidStack;
-import appeng.fluids.util.AEFluidInventory;
 import appeng.fluids.util.IAEFluidTank;
 import appeng.me.GridAccessException;
 import appeng.util.Platform;
 import github.kasuminova.mmce.common.tile.base.MEFluidBus;
+import github.kasuminova.mmce.common.util.AEFluidInventoryUpgradeable;
 import hellfirepvp.modularmachinery.common.CommonProxy.GuiType;
 import hellfirepvp.modularmachinery.common.lib.ItemsMM;
 import hellfirepvp.modularmachinery.common.machine.IOType;
@@ -26,7 +26,7 @@ public class MEFluidInputBus extends MEFluidBus implements SettingsTransfer {
 
     private static final String CONFIG_TAG_KEY = "config";
 
-    private final AEFluidInventory config = new AEFluidInventory(this, MEFluidBus.TANK_SLOT_AMOUNT);
+    private final AEFluidInventoryUpgradeable config = new AEFluidInventoryUpgradeable(this, TANK_SLOT_AMOUNT);
 
     @Override
     public ItemStack getVisualItemStack() {
@@ -37,6 +37,8 @@ public class MEFluidInputBus extends MEFluidBus implements SettingsTransfer {
     public void readCustomNBT(final NBTTagCompound compound) {
         super.readCustomNBT(compound);
         config.readFromNBT(compound, CONFIG_TAG_KEY);
+
+        this.queueTickingDeviceWakeUp();
     }
 
     @Override
@@ -90,8 +92,8 @@ public class MEFluidInputBus extends MEFluidBus implements SettingsTransfer {
                 if (!cfgStack.equals(invStack)) {
                     if (invStack != null) {
                         IAEFluidStack stack = insertStackToAE(inv, invStack);
+                        tanks.setFluidInSlot(slot, stack);
                         if (stack != null) {
-                            tanks.setFluidInSlot(slot, stack);
                             continue;
                         }
                     }
