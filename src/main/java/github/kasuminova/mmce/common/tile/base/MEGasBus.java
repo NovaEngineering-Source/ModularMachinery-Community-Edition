@@ -16,6 +16,7 @@ import com.mekeng.github.common.me.inventory.IGasInventoryHost;
 import com.mekeng.github.common.me.inventory.impl.GasInventory;
 import com.mekeng.github.common.me.storage.IGasStorageChannel;
 import github.kasuminova.mmce.common.util.GasInventoryHandler;
+import github.kasuminova.mmce.common.util.MEGasInventory;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import mekanism.api.gas.IGasHandler;
@@ -32,7 +33,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.stream.IntStream;
 
-public abstract class MEGasBus extends MEMachineComponent implements
+public abstract class MEGasBus extends MEPollingMachineComponent implements
     IGasInventoryHost,
     IUpgradeableHost,
     IConfigManagerHost,
@@ -53,7 +54,7 @@ public abstract class MEGasBus extends MEMachineComponent implements
     protected boolean inTick = false;
 
     public MEGasBus() {
-        this.tanks = new GasInventory(TANK_SLOT_AMOUNT, TANK_DEFAULT_CAPACITY, this);
+        this.tanks = new MEGasInventory(this, TANK_SLOT_AMOUNT, TANK_DEFAULT_CAPACITY);
         this.handler = new GasInventoryHandler(tanks);
         this.upgrades = new StackUpgradeInventory(proxy.getMachineRepresentation(), this, 5);
         this.changedSlots = new boolean[TANK_SLOT_AMOUNT];

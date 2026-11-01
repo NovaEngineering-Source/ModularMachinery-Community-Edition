@@ -9,6 +9,7 @@ import appeng.util.Platform;
 import github.kasuminova.mmce.common.util.concurrent.ReadWriteLockProvider;
 import hellfirepvp.modularmachinery.common.util.HybridFluidUtils;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
 
@@ -100,9 +101,19 @@ public class AEFluidInventoryUpgradeable implements IAEFluidTank, ReadWriteLockP
     }
 
     private void onContentChanged(final int slot) {
-        if (this.handler != null && Platform.isServer()) {
-            this.handler.onFluidInventoryChanged(this, slot);
+        if (this.handler == null) {
+            return;
         }
+
+        if (this.handler instanceof TileEntity tile) {
+            if (!tile.hasWorld() || tile.getWorld().isRemote) {
+                return;
+            }
+        } else if (!Platform.isServer()) {
+            return;
+        }
+
+        this.handler.onFluidInventoryChanged(this, slot);
     }
 
     @Override
@@ -317,9 +328,7 @@ public class AEFluidInventoryUpgradeable implements IAEFluidTank, ReadWriteLockP
 
     public void readFromNBT(final NBTTagCompound data, final String name) {
         final NBTTagCompound c = data.getCompoundTag(name);
-        if (!c.isEmpty()) {
-            this.readFromNBT(c);
-        }
+        this.readFromNBT(c);
     }
 
     private void readFromNBT(final NBTTagCompound target) {
@@ -327,9 +336,7 @@ public class AEFluidInventoryUpgradeable implements IAEFluidTank, ReadWriteLockP
             try {
                 final NBTTagCompound c = target.getCompoundTag("#" + x);
 
-                if (!c.isEmpty()) {
-                    setFluid(x, AEFluidStack.fromNBT(c));
-                }
+                setFluid(x, AEFluidStack.fromNBT(c));
             } catch (final Exception e) {
                 AELog.debug(e);
             }
